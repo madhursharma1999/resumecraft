@@ -225,9 +225,21 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .brk span{position:absolute;right:0;top:-11px;background:var(--bad);color:#fff;font-size:11px;font-weight:600;padding:1px 8px;border-radius:10px}
 .mobile-switch{display:none}
 
+/* Import */
+.drop{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;border:2px dashed var(--line2);border-radius:12px;padding:24px 16px;margin-top:14px;cursor:pointer;color:var(--mut)}
+.drop svg{width:26px;height:26px;color:var(--acc-ink);margin-bottom:4px}
+.drop b{color:var(--ink)}.drop span{font-size:13px}
+.drop:hover,.drop.over{border-color:var(--acc);background:var(--acc-bg)}
+.drop:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+.paste{margin-top:14px}.paste summary{cursor:pointer;font-weight:500;color:var(--acc-ink);padding:4px 0}
+.paste textarea{margin-top:8px}
+#home.dropping{outline:3px dashed var(--acc);outline-offset:-12px;background:var(--acc-bg)}
+.note{display:flex;gap:10px;align-items:flex-start;background:var(--acc-bg);border:1px solid color-mix(in srgb,var(--acc) 35%,transparent);border-radius:10px;padding:12px 8px 12px 12px;margin-bottom:14px;font-size:13.5px}
+.note>svg{color:var(--acc-ink);margin-top:2px}.note div{flex:1}
+
 /* Dialog + toast */
 .scrim{position:fixed;inset:0;background:rgba(10,14,22,.45);display:grid;place-items:center;z-index:50;padding:16px}
-.dialog{background:var(--panel);border-radius:14px;padding:22px;width:min(460px,100%);box-shadow:0 24px 70px rgba(0,0,0,.3)}
+.dialog{background:var(--panel);border-radius:14px;padding:22px;width:min(500px,100%);max-height:calc(100dvh - 32px);overflow:auto;box-shadow:0 24px 70px rgba(0,0,0,.3)}
 .dialog h2{margin:0 0 8px;font-size:19px}
 .dialog p{margin:0 0 6px;color:var(--mut)}
 .dlg-acts{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}

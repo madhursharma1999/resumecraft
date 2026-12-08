@@ -168,28 +168,74 @@
     const v = await dialog({
       title: 'New resume',
       body: `<p>How would you like to start?</p><div class="choice">
+        <button data-v="import">${icon('upload')}<div><b>Import my existing resume</b><span>Upload a PDF, Word (.docx) or text file, or paste the text. We fill in the sections for you.</span></div></button>
         <button data-v="sample">${icon('sparkle')}<div><b>From an example</b><span>A complete sample resume to edit. Quickest way to see every feature.</span></div></button>
         <button data-v="blank">${icon('file')}<div><b>Blank</b><span>Empty sections for summary, experience, education and skills.</span></div></button></div>`,
       actions: [['Cancel']]
     });
     if (!v) return;
+    if (v === 'import') return openImport();
     const r = v === 'sample' ? RC.sampleResume() : RC.blankResume();
     if (v === 'blank') ui.open = new Set(['basics']);
     docs.push(r); persist(); go(r.id);
   }
   $('#newBtn').onclick = newResume;
   $('#homeBtn').onclick = () => go('');
-  $('#importFile').addEventListener('change', async e => {
-    const f = e.target.files[0]; e.target.value = '';
-    if (!f) return;
-    try {
-      const list = importJSON(JSON.parse(await f.text()));
-      list.forEach(r => { r.id = docs.some(d => d.id === r.id) ? uid() : r.id; docs.push(r); });
-      persist();
-      toast(`Imported ${list.length} resume${list.length > 1 ? 's' : ''}`);
-      list.length === 1 ? go(list[0].id) : renderHome();
-    } catch (err) { toast('That file is not a ResumeCraft backup or JSON Resume file.'); }
-  });
+  $('#importBtn').onclick = openImport;
+
+  // ---------- import an existing resume ----------
+  const ACCEPT = '.pdf,.docx,.doc,.txt,.md,.rtf,.json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,application/json';
+  let pickedFile = null;
+  async function openImport() {
+    pickedFile = null; pasted = '';
+    const v = await dialog({
+      title: 'Import your resume',
+      body: `<p>We read your file in this browser (nothing is uploaded) and fill in ResumeCraft’s sections. Check the result afterwards: layouts vary and automatic reading isn’t perfect.</p>
+        <label class="drop" id="drop"><input type="file" id="impFile" accept="${ACCEPT}" hidden>${icon('upload')}<b>Choose a file or drop it here</b><span>PDF, Word (.docx), text, or a ResumeCraft / JSON Resume backup</span></label>
+        <details class="paste"><summary>Or paste the text of your resume</summary><textarea class="inp area" id="impText" rows="7" placeholder="Paste everything from your resume or LinkedIn profile here…"></textarea></details>`,
+      actions: [['Cancel'], ['Import pasted text', 'text', 'primary']]
+    });
+    if (v === 'file' && pickedFile) return importAny(pickedFile);
+    if (v === 'text') {
+      const t = pasted.trim();
+      if (!t) return toast('Paste your resume text first.');
+      try { finishImport(RC.importText(t)); } catch (err) { toast('Could not read that text.'); }
+    }
+  }
+  let pasted = '';
+  $('#dialog').addEventListener('input', e => { if (e.target.id === 'impText') pasted = e.target.value; });
+  $('#dialog').addEventListener('change', e => { if (e.target.id === 'impFile' && e.target.files[0]) { pickedFile = e.target.files[0]; dlgDone && dlgDone('file'); } });
+  $('#dialog').addEventListener('dragover', e => { const d = e.target.closest && e.target.closest('#drop'); if (d) { e.preventDefault(); d.classList.add('over'); } });
+  $('#dialog').addEventListener('dragleave', e => { const d = e.target.closest && e.target.closest('#drop'); if (d) d.classList.remove('over'); });
+  $('#dialog').addEventListener('drop', e => { const d = e.target.closest && e.target.closest('#drop'); if (d && e.dataTransfer.files[0]) { e.preventDefault(); pickedFile = e.dataTransfer.files[0]; dlgDone && dlgDone('file'); } });
+  // drop a file anywhere on the home page
+  $('#home').addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); $('#home').classList.add('dropping'); } });
+  $('#home').addEventListener('dragleave', e => { if (e.target === $('#home')) $('#home').classList.remove('dropping'); });
+  $('#home').addEventListener('drop', e => { $('#home').classList.remove('dropping'); const f = e.dataTransfer.files[0]; if (f) { e.preventDefault(); importAny(f); } });
+
+  async function importAny(f) {
+    if (/\.json$/i.test(f.name) || f.type === 'application/json') {
+      try {
+        const list = importJSON(JSON.parse(await f.text()));
+        list.forEach(r => { r.id = docs.some(d => d.id === r.id) ? uid() : r.id; docs.push(r); });
+        persist();
+        toast(`Imported ${list.length} resume${list.length > 1 ? 's' : ''}`);
+        return list.length === 1 ? go(list[0].id) : renderHome();
+      } catch { return toast('That file is not a ResumeCraft backup or JSON Resume file.'); }
+    }
+    toast('Reading your resume…');
+    try { finishImport(await RC.importFile(f)); }
+    catch (err) { toast(err && err.message && !/^[A-Z][a-z]+Error/.test(err.message) ? err.message : 'Could not read that file. Try another format, or paste the text.'); console.error(err); }
+  }
+  function finishImport({ resume, found }) {
+    normalize(resume);
+    docs.push(resume); persist();
+    ui.open = new Set(['basics', ...resume.sections.map(s => s.id)]);
+    ui.importNote = found.length ? `Found ${found.join(', ')}.` : 'We could not recognise many sections, so most text may need placing by hand.';
+    ui.tab = 'content';
+    go(resume.id);
+    toast('Resume imported. Check each section against your original.');
+  }
 
   // ---------- import (ResumeCraft backup or jsonresume.org schema) ----------
   function importJSON(j) {
@@ -233,7 +279,7 @@
   // ---------- editor ----------
   const tabBody = $('#tabBody');
   function openEditor(d) {
-    if (cur !== d) { cur = d; ui.open = ui.open.size ? ui.open : new Set(['basics']); resetHistory(); }
+    if (cur !== d) { if (cur) ui.importNote = ''; cur = d; ui.open = ui.open.size ? ui.open : new Set(['basics']); resetHistory(); }
     $('#home').hidden = true; $('#editor').hidden = false;
     $$('.ed-only').forEach(e => e.hidden = false);
     $('#docName').value = cur.name; $('#saveState').textContent = 'Saved';
@@ -258,7 +304,8 @@
   function contentHTML() {
     const b = cur.basics, open = ui.open.has('basics');
     const fld = (k, l, type = 'text', ph = '') => `<label class="fld"><span>${l}</span><input type="${type}" data-p="b.${k}" value="${esc(b[k])}" placeholder="${esc(ph)}" autocomplete="off"></label>`;
-    let h = `<div class="card${open ? ' open' : ''}" data-card="basics">
+    let h = ui.importNote ? `<div class="note">${icon('check')}<div><b>Imported.</b> ${esc(ui.importNote)} Review each section below: fix anything placed wrongly, and use the arrows or drag to reorder.</div><button class="icon-btn sm" data-a="note-x" aria-label="Dismiss">${icon('x')}</button></div>` : '';
+    h += `<div class="card${open ? ' open' : ''}" data-card="basics">
       <div class="card-h"><span class="grip" style="cursor:default">${icon('user')}</span><button class="card-t" data-a="toggle" data-id="basics"><span>Personal details</span><span class="cnt">${esc(b.name)}</span><span class="chev">${icon('chev')}</span></button></div>
       ${open ? `<div class="card-b">
         <div class="photo-row"><div class="avatar">${b.photo ? `<img src="${esc(b.photo)}" alt="Your photo">` : icon('user')}</div>
@@ -321,7 +368,7 @@
       case 'area': return `<label class="fld full"><span>${f.l}</span><textarea id="${id}" data-p="${p}" rows="4"${ph}>${esc(v)}</textarea></label>`;
       case 'bullets': return `<div class="fld full"><label for="${id}"><span class="muted" style="font-size:12.5px;font-weight:500">${f.l}</span></label><textarea id="${id}" data-p="${p}" rows="5" placeholder="One achievement per line. Start with a strong verb and add a number where you can.">${esc(v)}</textarea>
         <div class="verbs" aria-label="Insert an action verb">${VERBS.map(w => `<button type="button" data-verb="${w}" data-for="${id}">${w}</button>`).join('')}</div><p class="hint">One bullet per line · **bold** for emphasis</p></div>`;
-      case 'month': return `<label class="fld"><span>${f.l}</span><input type="month" id="${id}" data-p="${p}" value="${esc(v)}"${f.k === 'end' && it.current ? ' disabled' : ''}></label>`;
+      case 'month': return `<label class="fld"><span>${f.l}</span><input type="${!v || /^\d{4}-\d{2}$/.test(v) ? 'month' : 'text'}" id="${id}" data-p="${p}" value="${esc(v)}"${f.k === 'end' && it.current ? ' disabled' : ''}></label>`;
       case 'check': return `<label class="check"><input type="checkbox" data-p="${p}"${v ? ' checked' : ''}>${f.l}</label>`;
       case 'level': return `<div class="fld"><span>${f.l}</span><div class="lvl" data-lvl="${p}">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-lv="${n}" class="${n <= (+v || 0) ? 'on' : ''}" aria-label="${LEVELS[n]}" title="${LEVELS[n]}">${n}</button>`).join('')}<span class="lvl-l">${LEVELS[+v || 0]}</span></div></div>`;
       case 'select': return `<label class="fld"><span>${f.l}</span><select data-p="${p}">${f.opts.map(o => `<option value="${esc(o)}"${o === (v || '') ? ' selected' : ''}>${o || 'Choose…'}</option>`).join('')}</select></label>`;
@@ -406,6 +453,7 @@
       case 'item-down': move(s.items, it, 1); commit({ form: true }); break;
       case 'item-dup': { const c = { ...JSON.parse(JSON.stringify(it)), id: uid() }; s.items.splice(s.items.indexOf(it) + 1, 0, c); ui.open.add(c.id); commit({ form: true }); break; }
       case 'item-del': s.items = s.items.filter(x => x !== it); commit({ form: true }); toast('Entry deleted', 'Undo', undo); break;
+      case 'note-x': ui.importNote = ''; renderTab(); break;
       case 'accent-reset': cur.design.accent = ''; commit({ form: true }); break;
     }
   });

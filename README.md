@@ -18,7 +18,8 @@ A professional resume builder that runs entirely in your browser. No accounts, n
 - **Design controls**: accent colour (presets or custom), 11 fonts, font size, line height, margins, section spacing, page size, date format, skills display style, contact icons, photo on/off.
 - **Review**: a score built from 13 checks recruiters and tracking systems care about (contact info, quantified results, weak verbs, first-person pronouns, bullet length, page count…), each linking to the fix; plus a **job-description keyword matcher**.
 - **Export**: PDF (vector, selectable text, via the browser's Save as PDF), Word `.doc`, plain text, copy to clipboard, JSON backup.
-- **Import**: ResumeCraft backups and [JSON Resume](https://jsonresume.org/schema) files.
+- **Import your existing resume**: upload a PDF, Word (.docx) or text file, drop it on the home page, or paste the text (e.g. from LinkedIn). It is read locally and split into contact details, summary, jobs (title, company, location, dates, bullets), education (degree, school, grade), skills, languages, certifications, awards, projects and more. Handles two-column PDFs and PDFs that lost their bullet symbols. Also imports ResumeCraft backups and [JSON Resume](https://jsonresume.org/schema) files.
+  Scanned (image-only) PDFs and old `.doc` files can't be read; the app says so and suggests pasting the text instead.
 - Multiple resumes, autosave, undo/redo (Ctrl/Cmd+Z, Shift+Z), Ctrl/Cmd+P to export, Ctrl/Cmd+S to save, dark mode for the app, works on phones.
 
 ## Files
@@ -26,9 +27,12 @@ A professional resume builder that runs entirely in your browser. No accounts, n
 - `index.html` — app shell
 - `js/data.js` — section types, templates, fonts, sample resume
 - `js/render.js` — resume → page HTML, plain text, Word
+- `js/importer.js` — reads PDF/Word/text resumes and maps them into sections
 - `js/app.js` — storage, history, editor, design, review, preview, export
+- `vendor/` — PDF.js 3.11.174 and Mammoth 1.8.0 (with licences), loaded only when importing
 - `css/app.css` — app UI; `css/resume.css` — the page and its templates
 - `test/e2e.mjs` — Playwright end-to-end check (`PW=<path to playwright-core/index.mjs> node test/e2e.mjs <outdir>`)
+- `test/import.mjs` — imports fixture resumes through the UI and prints what landed where (`node test/import.mjs <dir with fixtures>`)
 
 ## Adding a template
 
