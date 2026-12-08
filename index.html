@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ResumeCraft</title>
+<meta name="description" content="Build a professional resume with live preview, ten templates, design controls, an ATS check and PDF, Word, text and JSON export. Everything stays in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect x=%225%22 y=%223%22 width=%2222%22 height=%2226%22 rx=%223%22 fill=%22%232457d6%22/%3E%3Crect x=%229%22 y=%228%22 width=%229%22 height=%222.6%22 rx=%221.3%22 fill=%22white%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400&family=IBM+Plex+Sans:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&family=Lato:wght@300;400;700&family=Libre+Caslon+Text:wght@400;700&family=Lora:wght@400;500;600;700&family=Merriweather:wght@300;400;700&family=Roboto:wght@300;400;500;700&family=Source+Sans+3:wght@300;400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&family=Work+Sans:wght@300;400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/resume.css">
+<style id="pageRule"></style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <button class="brand" id="homeBtn" title="All resumes">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="3" width="22" height="26" rx="3" fill="var(--acc)"/><rect x="9" y="8" width="9" height="2.6" rx="1.3" fill="#fff"/><rect x="9" y="13.5" width="14" height="1.8" rx=".9" fill="#fff" opacity=".75"/><rect x="9" y="17.5" width="14" height="1.8" rx=".9" fill="#fff" opacity=".75"/><rect x="9" y="21.5" width="9" height="1.8" rx=".9" fill="#fff" opacity=".75"/></svg>
+      <span>ResumeCraft</span>
+    </button>
+    <div class="doc-name ed-only"><input id="docName" aria-label="Resume name" spellcheck="false"><span id="saveState" class="save">Saved</span></div>
+    <div class="top-actions ed-only">
+      <button class="icon-btn" id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo" data-i="undo"></button>
+      <button class="icon-btn" id="redoBtn" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" data-i="redo"></button>
+      <span class="divider"></span>
+      <div class="menu-wrap">
+        <button class="btn" id="exportBtn" aria-haspopup="true" aria-expanded="false"><span data-i="download"></span>Export<span data-i="chev" class="chev"></span></button>
+        <div class="menu" id="exportMenu" role="menu" hidden>
+          <button role="menuitem" data-exp="pdf"><b>PDF</b><span>Print-ready, selectable text</span></button>
+          <button role="menuitem" data-exp="doc"><b>Word document</b><span>Single column, easy to edit</span></button>
+          <button role="menuitem" data-exp="txt"><b>Plain text</b><span>For pasting into application forms</span></button>
+          <button role="menuitem" data-exp="copy"><b>Copy as text</b><span>To clipboard</span></button>
+          <button role="menuitem" data-exp="json"><b>Backup (JSON)</b><span>Re-import later on any computer</span></button>
+        </div>
+      </div>
+      <button class="btn primary" id="pdfBtn"><span data-i="pdf"></span>Download PDF</button>
+    </div>
+  </header>
+
+  <!-- Home: all resumes -->
+  <main id="home" class="view" hidden>
+    <div class="home-in">
+      <div class="home-head">
+        <div>
+          <h1>Your resumes</h1>
+          <p class="muted">Saved in this browser only. Use Backup (JSON) to move them to another computer.</p>
+        </div>
+        <div class="home-acts">
+          <label class="btn"><span data-i="upload"></span>Import<input type="file" id="importFile" accept=".json,application/json" hidden></label>
+          <button class="btn primary" id="newBtn"><span data-i="plus"></span>New resume</button>
+        </div>
+      </div>
+      <div id="docGrid" class="doc-grid"></div>
+    </div>
+  </main>
+
+  <!-- Editor -->
+  <main id="editor" class="view" hidden>
+    <div class="mobile-switch" role="tablist">
+      <button data-mv="edit" class="on">Edit</button><button data-mv="preview">Preview</button>
+    </div>
+    <section class="pane edit-pane" aria-label="Editor">
+      <nav class="tabs" role="tablist">
+        <button role="tab" data-tab="content" class="on"><span data-i="edit"></span>Content</button>
+        <button role="tab" data-tab="design"><span data-i="palette"></span>Design</button>
+        <button role="tab" data-tab="review"><span data-i="check"></span>Review<span class="pill" id="scorePill"></span></button>
+      </nav>
+      <div class="tab-body" id="tabBody"></div>
+    </section>
+    <section class="pane preview-pane" aria-label="Preview">
+      <div class="pv-bar">
+        <span class="pv-info" id="pvInfo"></span>
+        <div class="zoom">
+          <button class="icon-btn sm" id="zoomOut" aria-label="Zoom out" data-i="minus"></button>
+          <button class="zoom-val" id="zoomFit" title="Fit to width">100%</button>
+          <button class="icon-btn sm" id="zoomIn" aria-label="Zoom in" data-i="plus"></button>
+        </div>
+      </div>
+      <div class="canvas" id="canvas"><div class="sheet-wrap" id="sheetWrap"><div class="sheet" id="sheet"></div><div class="breaks" id="breaks"></div></div></div>
+    </section>
+  </main>
+</div>
+
+<div class="scrim" id="dialog" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle"><h2 id="dlgTitle"></h2><div id="dlgBody"></div><div class="dlg-acts" id="dlgActs"></div></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="printRoot"></div>
+
+<script src="js/data.js"></script>
+<script src="js/render.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
